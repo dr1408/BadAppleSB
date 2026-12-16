@@ -57,6 +57,14 @@
     [[BadAppleController sharedController] stopPlaybackAnimated:NO];
 }
 
+%end
+
+%end
+
+%group ModernCoverDismissHook
+
+%hook SBHomeScreenController
+
 - (void)_coverSheetWillDismiss:(id)notification {
     %orig;
     [[BadAppleController sharedController] attachTriggerGestureFromController:self];
@@ -69,8 +77,12 @@
 %ctor {
     %init(CommonHooks);
 
-    if (objc_getClass("SBHomeScreenController")) {
+    Class homeControllerClass = objc_getClass("SBHomeScreenController");
+    if (homeControllerClass) {
         %init(ModernHomeScreenHooks);
+        if (class_getInstanceMethod(homeControllerClass, @selector(_coverSheetWillDismiss:))) {
+            %init(ModernCoverDismissHook);
+        }
     }
 
     Class iconControllerClass = objc_getClass("SBIconController");

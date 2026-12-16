@@ -1,69 +1,50 @@
 # BadAppleSB
 
-iOS / iPadOSのホーム画面にあるアプリアイコンをドットに見立てて、影絵動画と音声を再生するSpringBoard向けrootless Tweakです。ホーム画面の余白を10秒間長押しすると、端末にインストールされているアプリアイコンが画面全体へ並び、映像と同期して音声が流れます。
+BadAppleSB is a rootless SpringBoard tweak that plays a video across the Home Screen using app icons as dots. Press and hold an empty area of the Home Screen for 10 seconds to start playback. Double-tap to exit.
 
-## 動作仕様
+## This fork's test build
 
-発動操作はホーム画面上の余白に対する10秒間の長押しです。アプリアイコン、ウィジェット、Dock、下部の検索ボタン、ステータスバー領域への操作や、フォルダを開いている状態などでは反応しません。長押しの途中でホーム画面がアイコン編集モードに入った場合は、再生開始と同時に編集モードを解除します。
+This fork bundles an **18-second test clip** converted from `sudan.mp4`. The package contains the generated `badapple.bin` (72 × 54 grayscale frames at 30 fps) and `badapple.m4a` (AAC audio), **not** the source MP4 or the full four-minute Bad Apple video. The tweak plays these two assets together.
 
-描画時は`SBHIconManager`からアプリアイコン画像を収集（キャッシュAPIはOSごとの差異を吸収するフォールバック付き）し、隣り合うセル同士で同じアイコンが並ばないようにランダム配置します。縦向き固定のホーム画面上でも描画ステージを時計回りに90度回転して配置するため、画面上辺（ノッチ側）が左になる横向きでの表示です。4:3の比率を保ったまま画面全体へAspect Fillで敷き詰めるので、映像の上下端は画面外へ見切れます。画面外のセルは描画対象から外し、毎フレーム値が変化したセルだけ透明度を更新します。また、iPadOSなどDockが別ウィンドウ（`SBFloatingDockWindow`）に分かれている環境では、再生中にDockウィンドウも合わせてフェードアウトし、終了時に元の状態へ戻します。
+The iPhone XR on iOS 18.7.12 (22H390, XRa1n) has been checked statically against its SpringBoard and SpringBoardHome binaries. The required Home Screen, icon, and image-cache APIs are present. One newer cover-sheet dismiss hook is installed only if that selector exists; it is absent on this XR build. **Playback on the XR has not yet been tested.**
 
-音声は`AVAudioSessionCategoryPlayback`と`AVAudioPlayer`を使って端末の音量設定に応じた音量で再生し、再生時刻に合わせて`CADisplayLink`でフレームを進めます。開始時に画面へ「ダブルタップで終了」の案内を2.5秒間表示し、ダブルタップ、画面ロック、カバーシート表示、ホーム画面からの遷移、音声再生の終了のいずれかで元のホーム画面へ戻ります。
+The upstream project reports working tests on an iPhone 12 mini running iOS 17.0 with Dopamine rootless and on an iOS 27.0.1 virtual iPad with ElleKit rootless.
 
-## 動作確認済みの環境と前提
+## Behavior
 
-このTweakは非公開APIの`SpringBoard`と`SpringBoardHome`をフックします。以下のrootless環境で動作確認済みです（パッケージの依存条件は`mobilesubstrate (>= 0.9.5000)`と`firmware (>= 17.0)`です）。
+- A 10-second long press on Home Screen whitespace starts playback. Touches on app icons, widgets, Dock, Search, controls, or an open folder are rejected.
+- The 72 × 54 frame grid is rendered over the Home Screen. The stage is rotated clockwise for landscape-style playback while the Home Screen remains portrait. Only cells that change between frames are updated.
+- Audio uses `AVAudioPlayer`; video timing follows the audio playback position through `CADisplayLink`.
+- Playback stops on a double-tap, screen lock, cover-sheet presentation, leaving the Home Screen, or when audio finishes.
+- The existing audio-session category and Home Screen appearance are restored when playback stops.
 
-- **iPhone 12 mini**（`iPhone13,1` / iOS 17.0 ビルド`21A329` / Dopamine 3.0.13 rootless）
-- **vphone仮想環境**（`iPad17,3` / iOS 27.0.1 ビルド`24A446` / ElleKit rootless、ポートレート画面で確認）
+## Build on GitHub
 
-従来の`SBIconController`ベースの構成に加え、27.0.1のように`SBHomeScreenController`へ移行した構成や、`SBHIconImageCache`のアイコン取得API変更・別ウィンドウの`SBFloatingDockWindow`構成にも対応しています。
+The [Build BadAppleSB](.github/workflows/build.yml) workflow runs on macOS, builds a rootless `arm64`/`arm64e` package with Theos, verifies that the generated media is included, and uploads the `.deb` as a workflow artifact. It runs on pushes to `main` that change build inputs, or can be started manually from **Actions → Build BadAppleSB → Run workflow**.
 
-ソースとなる動画ファイルと、変換後のバイナリおよび音声ファイルはリポジトリに含めていません。ビルドする前に、利用者側で用意した動画ファイルからアセットを生成してください。
+The package requires a rootless tweak loader providing `mobilesubstrate` and iOS 17 or newer. ElleKit on the XR provides the dependency.
 
-## ビルドとインストール
+## Build locally or replace the clip
 
-ビルドにはTheos環境、Python 3、`ffmpeg`が必要です。環境変数`THEOS`が未設定のときは`Makefile`の設定により`~/theos`を参照します。
-
-最初にリポジトリ直下へ動画ファイル（`.webm`、`.mp4`、`.mkv`、`.mov`）を置くか、パスを指定して変換スクリプトを実行してください。実行すると、`layout/Library/Application Support/BadAppleSB/`配下へ`72x54`グリッド・`30fps`のフレームデータ`badapple.bin`とAAC音声ファイル`badapple.m4a`が生成されます。
-
-```bash
-python3 scripts/generate_assets.py --input /path/to/video.webm
-```
-
-続いて、rootless向けの`.deb`パッケージ（`arm64` / `arm64e`）をビルドしてください。
+Theos is required to build the tweak. Python 3 and `ffmpeg` are needed only when converting a different local video. The source video must have an audio track and be readable by `ffmpeg`.
 
 ```bash
+python3 scripts/generate_assets.py --input /path/to/video.mp4
 make clean package FINALPACKAGE=1
 ```
 
-ビルドが終わったら、`packages/`に出力された`com.yyyywaiwai.badapplesb_0.1.0_iphoneos-arm64.deb`を端末へ転送してインストールし、SpringBoardを再読み込みしてください。
+The converter writes `layout/Library/Application Support/BadAppleSB/badapple.bin` and `badapple.m4a`. These generated assets are tracked for this test build. If you replace them, review the new clip before committing; the source video itself is ignored by Git.
 
-```bash
-dpkg -i com.yyyywaiwai.badapplesb_0.1.0_iphoneos-arm64.deb
-sbreload
-```
+Install a built `.deb` with your rootless package manager, then reload SpringBoard. On the Home Screen, press an empty area for 10 seconds to play and double-tap to stop.
 
-## 使い方
+## Source layout
 
-1. ホーム画面のアイコンや検索ボタンがない余白を10秒間長押ししてください。
-2. 触覚フィードバックとともに画面が暗転し、画面上辺（ノッチ側）を左にした横向きで再生が始まります。
-3. 途中で止めたいときは画面をダブルタップするか、電源ボタンで画面をロックしてください。
-
-## ファイル構成
-
-| パス | 役割 |
+| Path | Purpose |
 |---|---|
-| `.gitignore` | ビルド成果物・動画ファイル・生成アセットの除外設定 |
-| `Makefile` | Theosビルド設定（rootless・`arm64` / `arm64e`・iOS 17.0ターゲット） |
-| `control` | Debianパッケージのメタデータ定義 |
-| `BadAppleSB.plist` | フック対象（`com.apple.springboard`）のフィルタ定義 |
-| `scripts/generate_assets.py` | 動画から`badapple.bin`と`badapple.m4a`を生成するスクリプト |
-| `src/Tweak.x` | `SBHomeScreenViewController`、`SBIconController`（iOS 17系）、`SBHomeScreenController`（新世代Home画面）へのLogosフック |
-| `src/BadApplePrivate.h` | 使用するSpringBoard内部クラスのヘッダ宣言 |
-| `src/BadAppleController.h` / `.m` | 長押し判定、アセット読込、アイコン・Dock表示制御、音声再生とフレーム同期の制御 |
-| `src/BadAppleCanvasView.h` / `.m` | 90度回転、Aspect Fillレイアウト、`CALayer`によるドット描画 |
-
-## 注意事項
-
-iOS 17.0および27.0.1環境で動作を確認していますが、未確認のOSバージョンや脱獄環境ではSpringBoard内部のクラス構造やメソッド名の違いにより動作しない場合があります。また、iPadOSなどでアイコンやDockを長押ししてコンテキストメニューを開いた直後（閉鎖アニメーション中）は、タッチがホーム画面へ届かず長押し判定が開始されないことがあります。音声再生時は端末の音量設定に従って音が出るため、再生前に音量を確認してください。
+| `src/Tweak.x` | SpringBoard hooks and selector-presence gating |
+| `src/BadAppleController.m` | Gesture, icon collection, playback, and audio lifecycle |
+| `src/BadAppleCanvasView.m` | Rotated dot-grid rendering |
+| `src/BadApplePrivate.h` | Private SpringBoard declarations used by the tweak |
+| `scripts/generate_assets.py` | Converts a local video into frame and audio assets |
+| `layout/Library/Application Support/BadAppleSB/` | Assets packaged into the rootless `.deb` |
+| `.github/workflows/build.yml` | GitHub Actions rootless package build |
