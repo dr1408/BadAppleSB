@@ -2,11 +2,11 @@
 
 BadAppleSB is a rootless SpringBoard tweak that plays a video across the Home Screen using app icons as dots. Press and hold an empty area of the Home Screen for 10 seconds to start playback. Double-tap to exit.
 
-## This fork's test build
+## This fork's video build
 
-This fork bundles an **18-second test clip** converted from `sudan.mp4`. The package contains the generated `badapple.bin` (72 × 54 grayscale frames at 30 fps) and `badapple.m4a` (AAC audio), **not** the source MP4 or the full four-minute Bad Apple video. The tweak plays these two assets together.
+This fork bundles a **5-minute, 13-second clip** converted from a locally supplied `badapple.mp4`. The package contains the generated `badapple.bin` (72 × 54 grayscale frames at 30 fps) and `badapple.m4a` (AAC audio), not the source MP4. The tweak plays these two assets together.
 
-The iPhone XR on iOS 18.7.12 (22H390, XRa1n) has been checked statically against its SpringBoard and SpringBoardHome binaries. The required Home Screen, icon, and image-cache APIs are present. One newer cover-sheet dismiss hook is installed only if that selector exists; it is absent on this XR build. **Playback on the XR has not yet been tested.**
+The iPhone XR on iOS 18.7.12 (22H390, XRa1n) has been checked statically against its SpringBoard and SpringBoardHome binaries. The required Home Screen, icon, and image-cache APIs are present. One newer cover-sheet dismiss hook is installed only if that selector exists; it is absent on this XR build. **The earlier 18-second test clip played on the XR; this longer clip has not yet been tested on-device.**
 
 The upstream project reports working tests on an iPhone 12 mini running iOS 17.0 with Dopamine rootless and on an iOS 27.0.1 virtual iPad with ElleKit rootless.
 
@@ -20,7 +20,7 @@ The upstream project reports working tests on an iPhone 12 mini running iOS 17.0
 
 ## Build on GitHub
 
-The [Build BadAppleSB](.github/workflows/build.yml) workflow runs on macOS, builds a rootless `arm64`/`arm64e` package with Theos, verifies that the generated media is included, and uploads the `.deb` as a workflow artifact. It runs on pushes to `main` that change build inputs, or can be started manually from **Actions → Build BadAppleSB → Run workflow**.
+The [Build BadAppleSB workflow in XRa1n](https://github.com/dr1408/XRa1n/blob/main/.github/workflows/build-badapplesb.yml) runs on macOS, checks out this repository, builds a rootless `arm64`/`arm64e` package with Theos, verifies that the generated media is included, and uploads the `.deb` as a workflow artifact. Start it manually from **XRa1n → Actions → Build BadAppleSB → Run workflow** with `badapplesb_ref=main`.
 
 The package requires a rootless tweak loader providing `mobilesubstrate` and iOS 17 or newer. ElleKit on the XR provides the dependency.
 
@@ -33,7 +33,7 @@ python3 scripts/generate_assets.py --input /path/to/video.mp4
 make clean package FINALPACKAGE=1
 ```
 
-The converter writes `layout/Library/Application Support/BadAppleSB/badapple.bin` and `badapple.m4a`. These generated assets are tracked for this test build. If you replace them, review the new clip before committing; the source video itself is ignored by Git.
+The converter writes `layout/Library/Application Support/BadAppleSB/badapple.bin` and `badapple.m4a`. These generated assets are tracked. If you replace them, review the new clip before committing; the source video itself is ignored by Git.
 
 Install a built `.deb` with your rootless package manager, then reload SpringBoard. On the Home Screen, press an empty area for 10 seconds to play and double-tap to stop.
 
@@ -47,4 +47,4 @@ Install a built `.deb` with your rootless package manager, then reload SpringBoa
 | `src/BadApplePrivate.h` | Private SpringBoard declarations used by the tweak |
 | `scripts/generate_assets.py` | Converts a local video into frame and audio assets |
 | `layout/Library/Application Support/BadAppleSB/` | Assets packaged into the rootless `.deb` |
-| `.github/workflows/build.yml` | GitHub Actions rootless package build |
+| [XRa1n build workflow](https://github.com/dr1408/XRa1n/blob/main/.github/workflows/build-badapplesb.yml) | GitHub Actions rootless package build |
