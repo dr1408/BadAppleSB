@@ -30,7 +30,8 @@
     _cellVisible = (uint8_t *)calloc(_cellCount, sizeof(uint8_t));
     _cellLayers = [NSMutableArray arrayWithCapacity:_cellCount];
 
-    self.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.62];
+    // Keep the wallpaper visible behind the silhouette, as in the demo.
+    self.backgroundColor = [UIColor clearColor];
     self.clipsToBounds = YES;
     self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 
@@ -139,19 +140,13 @@
         _stageView.transform = targetTransform;
     }
 
-    // Aspect Fill across the full landscape display bounds (sacrificing top/bottom clipping).
-    CGFloat aspect = (CGFloat)_columns / (CGFloat)_rows;
-    CGFloat gridW = stageW;
-    CGFloat gridH = gridW / aspect;
-    if (gridH < stageH) {
-        gridH = stageH;
-        gridW = gridH * aspect;
-    }
-
-    // Snap cell pitch up to clean screen pixels so all four display edges are covered.
-    CGFloat cellPitch = ceil((gridW / (CGFloat)_columns) * screenScale) / screenScale;
-    gridW = cellPitch * (CGFloat)_columns;
-    gridH = cellPitch * (CGFloat)_rows;
+    // Fit the complete 4:3 icon grid within the landscape display. Filling
+    // the XR screen instead clipped the top and bottom of the animation.
+    CGFloat cellPitch = floor(MIN(stageW / (CGFloat)_columns,
+                                 stageH / (CGFloat)_rows) * screenScale) / screenScale;
+    cellPitch = MAX(cellPitch, 1.0 / screenScale);
+    CGFloat gridW = cellPitch * (CGFloat)_columns;
+    CGFloat gridH = cellPitch * (CGFloat)_rows;
 
     CGFloat originX = floor(((stageW - gridW) * 0.5) * screenScale) / screenScale;
     CGFloat originY = floor(((stageH - gridH) * 0.5) * screenScale) / screenScale;

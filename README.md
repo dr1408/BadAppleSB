@@ -4,16 +4,16 @@ BadAppleSB is a rootless SpringBoard tweak that plays a video across the Home Sc
 
 ## This fork's video build
 
-This fork bundles a **5-minute, 13-second clip** converted from a locally supplied `badapple.mp4`. The package contains the generated `badapple.bin` (72 × 54 grayscale frames at 30 fps) and `badapple.m4a` (AAC audio), not the source MP4. The tweak plays these two assets together.
+This fork bundles the **3-minute, 52-second** [Bad Apple!! shadow animation from Alstroemeria Records](https://www.youtube.com/watch?v=i41KoE0iMYU), converted into `badapple.bin` (72 × 54 grayscale frames at 30 fps) and `badapple.m4a` (AAC audio). The source MP4 is not committed; the tweak plays the two generated assets together.
 
-The iPhone XR on iOS 18.7.12 (22H390, XRa1n) has been checked statically against its SpringBoard and SpringBoardHome binaries. The required Home Screen, icon, and image-cache APIs are present. One newer cover-sheet dismiss hook is installed only if that selector exists; it is absent on this XR build. **The earlier 18-second test clip played on the XR; this longer clip has not yet been tested on-device.**
+The iPhone XR on iOS 18.7.12 (22H390, XRa1n) has been checked statically against its SpringBoard and SpringBoardHome binaries. The required Home Screen, icon, and image-cache APIs are present. One newer cover-sheet dismiss hook is installed only if that selector exists; it is absent on this XR build. **Earlier clips played on the XR; this official-source build and revised framing have not yet been tested on-device.**
 
 The upstream project reports working tests on an iPhone 12 mini running iOS 17.0 with Dopamine rootless and on an iOS 27.0.1 virtual iPad with ElleKit rootless.
 
 ## Behavior
 
 - A 10-second long press on Home Screen whitespace starts playback. Touches on app icons, widgets, Dock, Search, controls, or an open folder are rejected.
-- The 72 × 54 frame grid is rendered over the Home Screen. The stage is rotated clockwise for landscape-style playback while the Home Screen remains portrait. Only cells that change between frames are updated.
+- The complete 72 × 54 frame grid is centered over the Home Screen without cropping. The stage is rotated clockwise for landscape-style playback while the Home Screen remains portrait; the wallpaper remains visible around the grid. Only cells that change between frames are updated.
 - Audio uses `AVAudioPlayer`; video timing follows the audio playback position through `CADisplayLink`.
 - Playback stops on a double-tap, screen lock, cover-sheet presentation, leaving the Home Screen, or when audio finishes.
 - The existing audio-session category and Home Screen appearance are restored when playback stops.
